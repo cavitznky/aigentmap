@@ -1,0 +1,23 @@
+init MCP config writing verification — 2026-12-10 (develop branch)
+
+Change: init now writes project-scope MCP registrations for selected clients
+instead of only printing snippets. Claude: creates/merges .mcp.json
+(mcpServers.aigentmap = npx -y aigentmap-mcp). OpenCode: creates/merges
+opencode.json (mcp.aigentmap local server). Codex/Antigravity stay
+snippet-only (their configs are global). Existing servers are preserved;
+an existing different aigentmap entry or invalid JSON is left untouched
+with a warning action; an already-correct entry writes nothing.
+
+Verification:
+- npm run verify: typecheck + build + 23 tests passed (new: merge preserves
+  other servers, invalid JSON untouched; claude-only test asserts .mcp.json)
+- Temp-project e2e with the built CLI:
+  --client claude -> .mcp.json created with the aigentmap server;
+  --client opencode -> opencode.json created, .claude absent (OPENCODE-E2E-OK)
+- Real project (Pomodoro, built CLI init --client claude):
+  ".mcp.json created (aigentmap server)"; `claude mcp list` shows
+  "aigentmap: npx -y aigentmap-mcp - Pending approval (run `claude` to
+  approve)" — project servers require one interactive approval, as designed
+  by Claude Code. The stale pre-rename server registrations in user and
+  local scope (pointing at a deleted path, failing to connect) were removed
+  with `claude mcp remove`; the list then shows only aigentmap.

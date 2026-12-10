@@ -137,6 +137,100 @@ function copySkills(root: string, actions: string[], clients: readonly ClientId[
   }
 }
 
+function sameJsonValue(a: unknown, b: unknown): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Project-scope MCP registration for Claude Code: writes/merges `.mcp.json`
+ * at the repo root so `claude mcp list` sees the aigentmap server. Existing
+ * servers are preserved; an existing aigentmap entry with a different
+ * command, or a config that is not valid JSON, is left untouched and said.
+ */
+function writeClaudeMcpConfig(root: string, actions: string[]): void {
+  const path = join(root, '.mcp.json');
+  const desired = { command: 'npx', args: ['-y', 'aigentmap-mcp'] };
+  const existing = readText(path);
+  if (existing === undefined) {
+    atomicWrite(path, `${JSON.stringify({ mcpServers: { aigentmap: desired } }, null, 2)}\n`);
+    actions.push('.mcp.json created (aigentmap server)');
+    return;
+  }
+  let parsed: Record<string, unknown>;
+  try {
+    const value: unknown = JSON.parse(existing);
+    if (!isPlainRecord(value)) throw new Error('top level is not an object');
+    parsed = value;
+  } catch {
+    actions.push('.mcp.json is not valid JSON — left untouched; add the aigentmap server manually');
+    return;
+  }
+  const servers = isPlainRecord(parsed['mcpServers']) ? parsed['mcpServers'] : {};
+  const current = servers['aigentmap'];
+  if (current !== undefined) {
+    if (!sameJsonValue(current, desired)) {
+      actions.push('.mcp.json already defines aigentmap differently — left untouched');
+    }
+    return;
+  }
+  parsed['mcpServers'] = { ...servers, aigentmap: desired };
+  atomicWrite(path, `${JSON.stringify(parsed, null, 2)}\n`);
+  actions.push('.mcp.json: aigentmap server added');
+}
+
+/**
+ * Project-scope MCP registration for OpenCode: writes/merges `opencode.json`
+ * (or an existing `opencode.jsonc`) with the aigentmap local server. Same
+ * preservation rules as the Claude writer.
+ */
+function writeOpencodeMcpConfig(root: string, actions: string[]): void {
+  const jsonPath = join(root, 'opencode.json');
+  const jsoncPath = join(root, 'opencode.jsonc');
+  const path = existsSync(jsonPath) ? jsonPath : (existsSync(jsoncPath) ? jsoncPath : jsonPath);
+  const fileName = basename(path);
+  const desired = { type: 'local', command: ['npx', '-y', 'aigentmap-mcp'] };
+  const existing = readText(path);
+  if (existing === undefined) {
+    atomicWrite(path, `${JSON.stringify({ mcp: { aigentmap: desired } }, null, 2)}\n`);
+    actions.push(`${fileName} created (aigentmap server)`);
+    return;
+  }
+  let parsed: Record<string, unknown>;
+  try {
+    const value: unknown = JSON.parse(existing);
+    if (!isPlainRecord(value)) throw new Error('top level is not an object');
+    parsed = value;
+  } catch {
+    actions.push(`${fileName} is not valid JSON — left untouched; add the aigentmap server manually`);
+    return;
+  }
+  const mcp = isPlainRecord(parsed['mcp']) ? parsed['mcp'] : {};
+  const current = mcp['aigentmap'];
+  if (current !== undefined) {
+    if (!sameJsonValue(current, desired)) {
+      actions.push(`${fileName} already defines aigentmap differently — left untouched`);
+    }
+    return;
+  }
+  parsed['mcp'] = { ...mcp, aigentmap: desired };
+  atomicWrite(path, `${JSON.stringify(parsed, null, 2)}\n`);
+  actions.push(`${fileName}: aigentmap server added`);
+}
+
+/**
+ * Writes project-scope MCP configs for the selected clients. Claude and
+ * OpenCode have project config files; Codex and Antigravity keep using
+ * global config snippets (printed by init, never written from a project).
+ */
+function writeMcpConfigs(root: string, actions: string[], clients: readonly ClientId[]): void {
+  if (clients.includes('claude')) writeClaudeMcpConfig(root, actions);
+  if (clients.includes('opencode')) writeOpencodeMcpConfig(root, actions);
+}
+
 function appendOnce(path: string, marker: string, block: string, actions: string[], label: string): void {
   const existing = readText(path);
   if (existing !== undefined && existing.includes(marker)) return;
@@ -330,6 +424,7 @@ export function initProject(root: string, options: InitOptions = {}): InitResult
   for (const w of writeSubagents(root, packageRoot(), selectedClients)) {
     actions.push(`${w.updated ? 'subagent updated' : 'subagent written'}: ${w.path}`);
   }
+  writeMcpConfigs(root, actions, selectedClients);
   appendOnce(join(root, '.gitignore'), '.aigentmap/HANDOFF.md', '.aigentmap/HANDOFF.md', actions, '.gitignore: HANDOFF.md ignored');
   const hookPath = join(dir, 'hooks', 'commit-msg');
   if (readText(hookPath) !== COMMIT_MSG_HOOK) {

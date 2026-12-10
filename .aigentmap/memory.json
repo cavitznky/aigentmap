@@ -144,6 +144,12 @@
       "text": "The MCP server reports its version from package.json at startup (packageVersion in mcp-main.ts) instead of a hardcoded string that went stale at 0.1.0. Shipped in 0.3.1.",
       "kind": "decision",
       "at": "2026-12-10T11:35:27.391Z"
+    },
+    {
+      "key": "init-writes-mcp-config",
+      "text": "init writes project-scope MCP registrations for selected clients: .mcp.json for Claude Code and opencode.json for OpenCode (merge-preserving, invalid JSON untouched, already-correct entries are silent no-ops). Codex and Antigravity stay snippet-only because their MCP configs are global. Project MCP servers still need the host first-run approval (Claude shows aigentmap as pending approval until approved in an interactive session).",
+      "kind": "decision",
+      "at": "2026-12-10T11:43:58.369Z"
     }
   ]
 }

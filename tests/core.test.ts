@@ -79,6 +79,9 @@ describe('init client selection', () => {
     expect(result.snippets).toContain('Claude Code');
     expect(result.snippets).not.toContain('Codex (~');
     expect(result.snippets).not.toContain('OpenCode (');
+    const mcp = JSON.parse(readFileSync(join(root, '.mcp.json'), 'utf8')) as { mcpServers: Record<string, { command: string; args: string[] }> };
+    expect(mcp.mcpServers['aigentmap']?.command).toBe('npx');
+    expect(mcp.mcpServers['aigentmap']?.args).toEqual(['-y', 'aigentmap-mcp']);
   });
 
   it('codex-only init writes shared .agents skills and Codex agents, no Claude files', () => {
@@ -90,6 +93,22 @@ describe('init client selection', () => {
     expect(existsSync(join(root, 'CLAUDE.md'))).toBe(false);
     expect(result.snippets).toContain('Codex (~');
     expect(result.snippets).not.toContain('Claude Code');
+    expect(existsSync(join(root, '.mcp.json'))).toBe(false);
+  });
+
+  it('merges .mcp.json preserving other servers; invalid JSON is left untouched', () => {
+    const root = tmpProject();
+    writeFileSync(join(root, '.mcp.json'), `${JSON.stringify({ mcpServers: { other: { command: 'x', args: [] } } }, null, 2)}\n`);
+    initProject(root, { clients: ['claude'] });
+    const merged = JSON.parse(readFileSync(join(root, '.mcp.json'), 'utf8')) as { mcpServers: Record<string, { command: string }> };
+    expect(merged.mcpServers['other']?.command).toBe('x');
+    expect(merged.mcpServers['aigentmap']?.command).toBe('npx');
+
+    const broken = tmpProject();
+    writeFileSync(join(broken, '.mcp.json'), '{broken');
+    const result = initProject(broken, { clients: ['claude'] });
+    expect(readFileSync(join(broken, '.mcp.json'), 'utf8')).toBe('{broken');
+    expect(result.actions.some((a) => a.includes('left untouched'))).toBe(true);
   });
 });
 

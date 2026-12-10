@@ -70,6 +70,30 @@
       "createdAt": "2026-12-10T11:22:36.781Z",
       "updatedAt": "2026-12-10T11:23:55.266Z",
       "handoff": "Implementing selection in cli.ts/subagents.ts; skill names and layout unchanged."
+    },
+    {
+      "key": "init-mcp-config",
+      "title": "init writes project MCP configs (.mcp.json for Claude, opencode.json for OpenCode)",
+      "status": "done",
+      "feature": "init-mcp-config",
+      "criteria": [
+        "Claude-selected init creates or merges .mcp.json with the aigentmap server, preserving existing servers; invalid JSON is left untouched with a warning action",
+        "OpenCode-selected init creates or merges opencode.json likewise; Codex/Antigravity remain snippet-only (global configs)",
+        "Re-running init with an already-correct config writes nothing (idempotent, no action recorded)",
+        "Full verify green incl. new MCP-config tests",
+        "Real-project e2e: Pomodoro claude mcp list shows the aigentmap server after init with the built CLI"
+      ],
+      "evidence": [
+        "Unit + Pomodoro e2e: .mcp.json created with aigentmap server on claude init; merge test preserves an existing other server, invalid JSON left byte-identical with a warning action",
+        "Temp e2e --client opencode created opencode.json with the local aigentmap server and no .claude dir (OPENCODE-E2E-OK); Codex/Antigravity remain snippet-only",
+        "Second init run in the existing idempotency test still records no actions (correct .mcp.json/opencode.json entries are silent no-ops)",
+        "npm run verify green: typecheck + build + 23 tests passed",
+        "Pomodoro: claude mcp list shows aigentmap (pending approval); stale dead registrations removed from user and local scope via claude mcp remove"
+      ],
+      "dependsOn": [],
+      "createdAt": "2026-12-10T11:42:53.883Z",
+      "updatedAt": "2026-12-10T11:43:58.368Z",
+      "handoff": "Adding MCP config writers to initProject; then verify, bump, stage. Pomodoro e2e with built CLI."
     }
   ]
 }

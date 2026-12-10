@@ -24,7 +24,7 @@ In a terminal, `aigentmap init` asks which clients (Claude Code, Codex, OpenCode
 
 ## Quickstart
 
-1. Add the MCP server to your CLI (once per machine):
+1. Add the MCP server to your CLI (Claude Code and OpenCode project configs are written by `init` in step 2; Codex and Antigravity use global config snippets):
 
    ```jsonc
    // Claude Code (.mcp.json) / Antigravity (mcp_config.json)
