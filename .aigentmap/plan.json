@@ -110,8 +110,8 @@
       "evidence": [],
       "dependsOn": [],
       "createdAt": "2026-12-10T12:01:10.078Z",
-      "updatedAt": "2026-12-10T12:05:29.824Z",
-      "handoff": "Pomodoro rolled back to pre-trial base and re-initialized with published 0.3.3 (--client claude; correct npm verify stub; check ok). Awaiting fresh Claude session retest with the same one-line prompt; watch transcript and compare gaps."
+      "updatedAt": "2026-12-10T12:12:24.581Z",
+      "handoff": "Trial 3 prepared locally (no npm publish this round): scoped-verify fixes + finish guidance committed; Pomodoro rolled back to 87e07c6, re-initialized from local build (--client claude), local-scope MCP registration points at local dist and is Connected. Awaiting fresh Claude session with same one-line prompt; watch first-call order, recall, scoped verify, walk/check/commit."
     },
     {
       "key": "scoped-verify-and-finish",
