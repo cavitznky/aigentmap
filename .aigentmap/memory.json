@@ -150,6 +150,12 @@
       "text": "init writes project-scope MCP registrations for selected clients: .mcp.json for Claude Code and opencode.json for OpenCode (merge-preserving, invalid JSON untouched, already-correct entries are silent no-ops). Codex and Antigravity stay snippet-only because their MCP configs are global. Project MCP servers still need the host first-run approval (Claude shows aigentmap as pending approval until approved in an interactive session).",
       "kind": "decision",
       "at": "2026-12-10T11:43:58.369Z"
+    },
+    {
+      "key": "release-0.3.2",
+      "text": "aigentmap-mcp@0.3.2 published (boss approved the staged release, 2026-12-10; latest = 0.3.2, no staged versions pending). Registry e2e verified: npx -y -p aigentmap-mcp@latest aigentmap init --client claude in a temp dir writes .mcp.json and no other host dirs. 0.3.2 carries client selection and project MCP config writing.",
+      "kind": "decision",
+      "at": "2026-12-10T11:47:55.712Z"
     }
   ]
 }
