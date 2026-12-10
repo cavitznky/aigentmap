@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { initProject, checkProject, statusProject, diffProblems, detectDefaultBranch, detectStack, INIT_CLIENTS, parseClientSelection } from '../src/cli.js';
 import { resolveVerifyCommand, runVerify } from '../src/verify.js';
 import { scopedTests } from '../src/scope.js';
+import { convertFeature, convertLegacyPlan, migrateProject } from '../src/migrate.js';
 import { findWorkspacePrimary, loadWorkspace, repoDir } from '../src/workspace.js';
 import { planPromote } from '../src/promote.js';
 import { writeSubagents } from '../src/subagents.js';
@@ -225,6 +226,69 @@ describe('dynamic root', () => {
     } finally {
       process.chdir(previous);
     }
+  });
+});
+
+describe('legacy migration', () => {
+  it('converts plan, memory, features and environment; leaves .aigent untouched', () => {
+    const root = tmpProject();
+    mkdirSync(join(root, '.aigent', 'features'), { recursive: true });
+    mkdirSync(join(root, '.aigent', 'memory'), { recursive: true });
+    writeFileSync(join(root, '.aigent', 'plan.json'), JSON.stringify({
+      version: 1,
+      items: [
+        { key: 'discount-codes', title: 'Percentage discount code', status: 'done', feature: 'checkout-flow', risk: 'critical', criteria: [{ text: 'valid code discounts', evidence: 'vitest cart green' }, 'invalid code errors'], dependsOn: [], updatedAt: '2026-12-10T00:00:00Z' },
+        { key: 'later', title: 'Later work', status: 'planned', criteria: [], dependsOn: ['discount-codes'] },
+        { key: 'obj-handoff', title: 'Object handoff', status: 'in-progress', handoff: { text: 'next: ship it', at: 1796000000000 }, waitsOn: { kind: 'human', what: 'boss merges' }, criteria: [] },
+      ],
+    }));
+    writeFileSync(join(root, '.aigent', 'memory', 'memory.json'), JSON.stringify({
+      version: 1,
+      entries: [
+        { key: 'stack', kind: 'decision', text: 'Node 22 with vitest', summary: 'stack', updatedAt: '2026-12-10T00:00:00Z' },
+        { key: 'old-note', kind: 'decision', summary: 'only a summary survives', updatedAt: '2026-12-10T00:00:00Z' },
+      ],
+    }));
+    writeFileSync(join(root, '.aigent', 'features', 'checkout-flow.json'), JSON.stringify({
+      version: 2, key: 'checkout-flow', summary: 'Cart discounts', purpose: 'Users asked for discount codes at checkout',
+      rules: ['Codes are single-use'], decisions: [{ text: 'percentage first' }],
+      walks: [{ key: 'apply-code', title: 'Apply a code at checkout', steps: ['Open cart', 'Enter code HAPPY10', 'Total drops'], expect: 'discounted total' }],
+      entryPoints: [{ file: 'src/cart.ts', symbol: 'applyCode' }], parts: [{ file: 'src/discounts.ts', symbols: ['rateFor'] }],
+      shownIn: [{ file: 'src/checkout.tsx', symbols: ['Checkout'] }],
+    }));
+    writeFileSync(join(root, '.aigent', 'environment.json'), JSON.stringify({ name: 'node-npm', verify: { run: ['npm', 'run', 'verify'], scoped: { run: ['npm', 'run', 'verify', '--', '{tests}'] } }, steps: [{ id: 'install', run: ['npm', 'ci'], description: 'from lockfile' }] }));
+    writeFileSync(join(root, '.aigent', 'charter.json'), JSON.stringify({ objective: 'Sell things simply.', users: ['shoppers'], constraints: ['No card data on our servers'], principles: ['boring tech'] }));
+
+    const result = migrateProject(root);
+    expect(result.planItems).toBe(3);
+    expect(result.memoryEntries).toBe(2);
+    expect(result.features).toBe(1);
+
+    const plan = JSON.parse(readFileSync(join(root, '.aigentmap', 'plan.json'), 'utf8')) as { items: Array<Record<string, unknown>> };
+    expect(plan.items[0]?.['status']).toBe('done');
+    expect(plan.items[0]?.['criteria']).toEqual(['valid code discounts', 'invalid code errors']);
+    expect(plan.items[0]?.['evidence']).toEqual(['vitest cart green']);
+    expect(plan.items[0]?.['feature']).toBe('checkout-flow');
+
+    const featureMd = readFileSync(join(root, '.aigentmap', 'features', 'checkout-flow.md'), 'utf8');
+    expect(featureMd).toContain('why: "Users asked for discount codes at checkout"');
+    expect(featureMd).toContain('Codes are single-use');
+    expect(featureMd).toContain('percentage first');
+    expect(featureMd).toContain('### Apply a code at checkout');
+    expect(featureMd).toContain('expect: discounted total');
+    expect(featureMd).toContain('src/cart.ts::applyCode');
+    expect(featureMd).toContain('src/discounts.ts');
+    expect(featureMd).toContain('src/checkout.tsx');
+
+    expect(readFileSync(join(root, '.aigentmap', 'scripts', 'verify.mjs'), 'utf8')).toContain('npm run verify');
+    expect(readFileSync(join(root, '.aigentmap', 'scripts', 'prepare.mjs'), 'utf8')).toContain('npm ci');
+    expect(readFileSync(join(root, 'AGENTS.md'), 'utf8')).toContain('Sell things simply.');
+    expect(readFileSync(join(root, 'AGENTS.md'), 'utf8')).toContain('aigentmap-charter:start');
+    expect(existsSync(join(root, '.aigent', 'plan.json'))).toBe(true);
+
+    const converted = convertLegacyPlan({ items: [{ key: 'x', title: 'X', status: 'in-progress', criteria: [] }] });
+    expect(converted.items[0]?.['status']).toBe('in-progress');
+    expect(convertFeature({ key: 'k', purpose: 'why text' })).toContain('why text');
   });
 });
 

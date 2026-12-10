@@ -12,6 +12,7 @@ import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { listFeatures, parseFrontmatter, parseWalks } from './feature.js';
 import { regenerateHandoff } from './handoff.js';
+import { migrateProject } from './migrate.js';
 import { loadMemory } from './memory.js';
 import { loadPlan } from './plan.js';
 import { applyPromote, planPromote } from './promote.js';
@@ -761,6 +762,18 @@ export async function main(argv: string[]): Promise<number> {
   if (command === 'promote') {
     return runPromote(project, rest);
   }
+  if (command === 'migrate') {
+    const root = project !== undefined ? resolve(project) : resolve(process.cwd());
+    try {
+      const result = migrateProject(root);
+      for (const action of result.actions) console.log(`- ${action}`);
+      console.log(`\nNext: run \`aigentmap init\` here to add skills/hooks, review the converted records, then delete .aigent/ when satisfied.`);
+      return 0;
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error));
+      return 1;
+    }
+  }
   if (command === 'init') {
     const root = resolve(project ?? process.cwd());
     // Client selection happens before initProject writes anything: an
@@ -811,7 +824,7 @@ export async function main(argv: string[]): Promise<number> {
     console.log(result.problems.length === 0 ? 'check ok' : `check failed: ${result.problems.length} problem(s)`);
     return result.problems.length === 0 ? 0 : 1;
   }
-  console.error('Usage: aigentmap init|status|check|promote [--project <dir>] [--client <claude,codex,opencode,antigravity> for init] [--base <ref> for check] [--dry-run|--from <branch> for promote] [--add-repository <path> for init]');
+  console.error('Usage: aigentmap init|status|check|promote|migrate [--project <dir>] [--client <claude,codex,opencode,antigravity> for init] [--base <ref> for check] [--dry-run|--from <branch> for promote] [--add-repository <path> for init]');
   return 2;
 }
 
