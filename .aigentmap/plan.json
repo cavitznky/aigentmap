@@ -110,8 +110,8 @@
       "evidence": [],
       "dependsOn": [],
       "createdAt": "2026-12-10T12:01:10.078Z",
-      "updatedAt": "2026-12-10T12:01:10.079Z",
-      "handoff": "Applying guidance/verify fixes in aigentmap; then rollback Pomodoro, re-init, retest same one-line prompt in a fresh Claude session."
+      "updatedAt": "2026-12-10T12:05:29.824Z",
+      "handoff": "Pomodoro rolled back to pre-trial base and re-initialized with published 0.3.3 (--client claude; correct npm verify stub; check ok). Awaiting fresh Claude session retest with the same one-line prompt; watch transcript and compare gaps."
     }
   ]
 }
