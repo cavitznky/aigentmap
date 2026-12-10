@@ -72,9 +72,12 @@ export function resolveVerifyCommand(root: string, paths?: string[]): ResolvedCo
     source,
   });
 
-  // 1. The project's own recipe — knows its Docker/Sail/env story.
+  // 1. The project's own recipe — knows its Docker/Sail/env story. A stub
+  // still containing the init placeholder is not a recipe: fall through to
+  // the stack's conventional command instead of running the placeholder.
   const script = join(recordsDir(root), 'scripts', 'verify.mjs');
-  if (existsSync(script)) {
+  const scriptText = readText(script);
+  if (existsSync(script) && scriptText !== undefined && !scriptText.includes('<your test command>')) {
     return done(process.execPath, [script, ...suffix], relative(root, script));
   }
 

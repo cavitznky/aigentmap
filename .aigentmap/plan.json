@@ -94,6 +94,24 @@
       "createdAt": "2026-12-10T11:42:53.883Z",
       "updatedAt": "2026-12-10T11:43:58.368Z",
       "handoff": "Adding MCP config writers to initProject; then verify, bump, stage. Pomodoro e2e with built CLI."
+    },
+    {
+      "key": "field-trial-followups",
+      "title": "Close field-trial gaps: tool-load/recall sequence, verify stub handling, walk+check+commit finish",
+      "status": "in-progress",
+      "feature": "field-trial-followups",
+      "criteria": [
+        "Guidance sequence in AGENTS block, MCP instructions and feature skill: load tools and call feature_list before code exploration, recall relevant decisions before designing",
+        "Verify path fixed: detectStack prefers a Node verify script over a decorative compose file; a placeholder verify.mjs no longer shadows package.json resolution",
+        "Finish line is explicit everywhere: walk with saved evidence + feature_walk, aigentmap check, and one commit carrying code and records (message names the feature key)",
+        "Full verify green incl. new tests (detectStack, placeholder fallthrough, guidance strings)",
+        "Pomodoro rolled back to pre-trial base, re-initialized with the fixed build, and the same one-line prompt retested in a fresh Claude session (result reported; remaining gaps filed as follow-ups)"
+      ],
+      "evidence": [],
+      "dependsOn": [],
+      "createdAt": "2026-12-10T12:01:10.078Z",
+      "updatedAt": "2026-12-10T12:01:10.079Z",
+      "handoff": "Applying guidance/verify fixes in aigentmap; then rollback Pomodoro, re-init, retest same one-line prompt in a fresh Claude session."
     }
   ]
 }

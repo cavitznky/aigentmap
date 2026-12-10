@@ -24,9 +24,9 @@ export const AGENTS_MARKER_END = '<!-- aigentmap:end -->';
 
 export const AGENTS_BLOCK = `${AGENTS_MARKER_START}
 ## Working agreement (aigentmap)
-- Before changing code, read the matching file under \`.aigentmap/features/\` (\`feature_list\` → \`feature_show\`); if none exists, \`feature_open\` one with a single-line \`why\`. Never invent evidence.
+- Before exploring code or changing anything, load the aigentmap tools and read the matching file under \`.aigentmap/features/\` (\`feature_list\` → \`feature_show\`); if none exists, \`feature_open\` one with a single-line \`why\`. Before designing, \`recall\` the decisions and directives touching the area. Never invent evidence.
 - Frame the work with \`plan_add\`: scope, touchpoints, acceptance criteria. An item with criteria is not done without evidence.
-- Run \`verify\`. When done, walk the feature end to end (browser for UI, real calls for APIs), save the proof under \`.aigentmap/evidence/\`, and record it with \`feature_walk\`.
+- Run \`verify\` (fix the verify.mjs stub first if it is still a placeholder; prefer the tool over shelling the test command yourself). When done, walk the feature end to end (browser for UI, real calls for APIs), save the proof under \`.aigentmap/evidence/\`, record it with \`feature_walk\`, run \`aigentmap check\`, and commit code and records together (the commit message names the feature key).
 - Work on the work branch (\`develop\`), never on the default branch. The default branch moves only through promote/merge when the boss asks; never push it directly.
 - Record decisions with \`remember\`. At session end call \`handoff_set\`; the next session starts by reading HANDOFF.md.
 - If the requested behaviour already exists in code but has no feature record, document it yourself (feature_open + plan + walk + handoff) without asking. Ask only when the request is ambiguous between different behaviours — never for permission to record.
@@ -286,6 +286,19 @@ export function detectStack(root: string): { label: string; verifySuggestion: st
   const has = (f: string) => existsSync(join(root, f));
   if (has('vendor/bin/sail') || (has('docker-compose.yml') && has('artisan'))) {
     return { label: 'Laravel (Sail)', verifySuggestion: "['run', 'test'] via vendor/bin/sail (edit stub)", composeService: 'laravel.test' };
+  }
+  // A Node project with its own verify/test script verifies on the host
+  // even when a compose file exists just to run the app (the Sail case
+  // above is PHP-specific and already returned).
+  if (has('package.json')) {
+    const pkgText = readText(join(root, 'package.json'));
+    if (pkgText !== undefined) {
+      try {
+        const pkg = JSON.parse(pkgText) as { scripts?: Record<string, unknown> };
+        if (typeof pkg.scripts?.['verify'] === 'string') return { label: 'Node', verifySuggestion: "['run', 'verify']" };
+        if (typeof pkg.scripts?.['test'] === 'string') return { label: 'Node', verifySuggestion: "['test']" };
+      } catch { /* not valid JSON: fall through to the compose heuristic */ }
+    }
   }
   if (has('docker-compose.yml') || has('compose.yaml') || has('compose.yml')) {
     return { label: 'Docker Compose', verifySuggestion: "run the test command inside the app service (docker compose exec <svc> ...)", composeService: 'app' };

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { initProject, checkProject, statusProject, diffProblems, detectDefaultBranch, INIT_CLIENTS, parseClientSelection } from '../src/cli.js';
+import { initProject, checkProject, statusProject, diffProblems, detectDefaultBranch, detectStack, INIT_CLIENTS, parseClientSelection } from '../src/cli.js';
 import { resolveVerifyCommand } from '../src/verify.js';
 import { scopedTests } from '../src/scope.js';
 import { findWorkspacePrimary, loadWorkspace, repoDir } from '../src/workspace.js';
@@ -76,6 +76,10 @@ describe('init client selection', () => {
     expect(existsSync(join(root, '.codex'))).toBe(false);
     expect(existsSync(join(root, '.opencode'))).toBe(false);
     expect(readFileSync(join(root, 'CLAUDE.md'), 'utf8')).toContain('@AGENTS.md');
+    const agentsBlock = readFileSync(join(root, 'AGENTS.md'), 'utf8');
+    expect(agentsBlock).toContain('recall');
+    expect(agentsBlock).toContain('aigentmap check');
+    expect(agentsBlock).toContain('commit code and records together');
     expect(result.snippets).toContain('Claude Code');
     expect(result.snippets).not.toContain('Codex (~');
     expect(result.snippets).not.toContain('OpenCode (');
@@ -269,6 +273,9 @@ describe('verify command resolution', () => {
     mkdirSync(join(root, '.aigentmap', 'scripts'), { recursive: true });
     writeFileSync(join(root, '.aigentmap', 'scripts', 'verify.mjs'), '// recipe');
     expect(resolveVerifyCommand(root).source).toBe('.aigentmap/scripts/verify.mjs');
+    // A placeholder stub must not shadow the discoverable command.
+    writeFileSync(join(root, '.aigentmap', 'scripts', 'verify.mjs'), "// stub\nconst r = spawnSync('docker', ['compose', 'exec', 'app', 'sh', '-lc', \"<your test command>\"]);\n");
+    expect(resolveVerifyCommand(root).source).toBe('package.json scripts.verify');
   });
 
   it('resolves PHP, Go, Rust and Makefile stacks', () => {
@@ -284,6 +291,13 @@ describe('verify command resolution', () => {
     const mk = tmpProject();
     writeFileSync(join(mk, 'Makefile'), 'test:\n\tgo test ./...\n');
     expect(resolveVerifyCommand(mk).display).toBe('make test');
+  });
+
+  it('detectStack prefers a Node verify script over a decorative compose file', () => {
+    const root = tmpProject();
+    writeFileSync(join(root, 'docker-compose.yml'), 'services: {}\n');
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ scripts: { verify: 'tsc && vitest' } }));
+    expect(detectStack(root).label).toBe('Node');
   });
 });
 
