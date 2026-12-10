@@ -8,7 +8,7 @@
  * - Antigravity: `.agents/agents/<name>.md`, body as-is.
  * - Codex: `.codex/agents/<name>.toml` with developer_instructions.
  *
- * init writes all four; a profile the user already edited is refreshed to
+ * init writes the selected clients' formats (all four by default); a profile the user already edited is refreshed to
  * the current body (the user's own additions inside the body are their
  * responsibility — templates are the shipped starting point).
  */
@@ -91,8 +91,13 @@ export interface SubagentWrite {
   readonly updated: boolean;
 }
 
-/** Writes every profile in every host format under the project root. */
-export function writeSubagents(root: string, packageRootDir: string): SubagentWrite[] {
+/**
+ * Writes every profile in the selected host formats under the project root.
+ * `clients` holds client ids (claude, codex, opencode, antigravity);
+ * omitted means all four formats.
+ */
+export function writeSubagents(root: string, packageRootDir: string, clients?: readonly string[]): SubagentWrite[] {
+  const has = (client: string): boolean => clients === undefined || clients.includes(client);
   const written: SubagentWrite[] = [];
   const write = (relPath: string, content: string): void => {
     const target = join(root, relPath);
@@ -105,13 +110,15 @@ export function writeSubagents(root: string, packageRootDir: string): SubagentWr
   };
   for (const profile of SUBAGENT_PROFILES) {
     const body = readBody(packageRootDir, profile.bodyFile);
-    write(join('.claude', 'agents', `${profile.name}.md`), claudeAgent(profile, body));
-    write(join('.opencode', 'agents', `${profile.name}.md`), opencodeAgent(profile, body));
-    write(join('.codex', 'agents', `${profile.name}.toml`), codexAgentToml(profile, body));
-    const agBody = profile.antigravityFile !== undefined
-      ? readBody(packageRootDir, profile.antigravityFile)
-      : body;
-    write(join('.agents', 'agents', `${profile.name}.md`), antigravityAgent(profile, agBody));
+    if (has('claude')) write(join('.claude', 'agents', `${profile.name}.md`), claudeAgent(profile, body));
+    if (has('opencode')) write(join('.opencode', 'agents', `${profile.name}.md`), opencodeAgent(profile, body));
+    if (has('codex')) write(join('.codex', 'agents', `${profile.name}.toml`), codexAgentToml(profile, body));
+    if (has('antigravity')) {
+      const agBody = profile.antigravityFile !== undefined
+        ? readBody(packageRootDir, profile.antigravityFile)
+        : body;
+      write(join('.agents', 'agents', `${profile.name}.md`), antigravityAgent(profile, agBody));
+    }
   }
   return written;
 }

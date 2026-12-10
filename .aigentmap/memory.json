@@ -132,6 +132,12 @@
       "text": "README gained an explicit Install section (2026-12-10): the no-install npx forms (project init via npx -p aigentmap-mcp, MCP server via npx -y aigentmap-mcp) plus the optional global npm install -g form with the aigentmap/aigentmap-mcp binaries.",
       "kind": "decision",
       "at": "2026-12-10T11:08:19.124Z"
+    },
+    {
+      "key": "init-client-selection",
+      "text": "init separates core from host adapters: --client claude,codex,opencode,antigravity (comma list, repeatable) or an interactive TTY prompt selects which clients get skills/subagents/CLAUDE.md/snippets; non-TTY defaults to all. Skills keep their names and flat layout (boss decision, 2026-12-10); selection is resolved before initProject writes anything.",
+      "kind": "decision",
+      "at": "2026-12-10T11:23:55.267Z"
     }
   ]
 }

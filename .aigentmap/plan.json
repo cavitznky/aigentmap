@@ -46,6 +46,30 @@
       "createdAt": "2026-12-10T10:56:12.738Z",
       "updatedAt": "2026-12-10T11:02:56.953Z",
       "handoff": "Removing legacy support from the aigentmap repo, then staging a clean npm release for boss approval."
+    },
+    {
+      "key": "init-client-selection",
+      "title": "Interactive client selection for aigentmap init (--client flag, TTY prompt, all-by-default)",
+      "status": "done",
+      "feature": "init-client-selection",
+      "criteria": [
+        "Interactive TTY init prompts before writing anything; only selected clients get host files (core records and AGENTS block always written)",
+        "--client flag selects clients non-interactively; invalid values refuse before any write",
+        "Non-TTY init without a flag defaults to all clients (agent/CI safe)",
+        "Full verify green (typecheck + build + suite incl. selection tests)",
+        "Built CLI e2e in a temp project: --client claude creates only .claude host files besides the core records"
+      ],
+      "evidence": [
+        "PTY e2e: numbered prompt shown before any write; answering 2 (Codex) wrote only .agents/skills + .codex/agents beside core records, exit 0",
+        "--client bogus exits 2 with an Unknown client error and writes nothing (no .aigentmap in target); --client claude e2e wrote only .claude host files",
+        "Non-TTY promptClients returns all clients without prompting; existing init test (default all) still passes expecting .agents + .claude skills",
+        "npm run verify green: typecheck + build + 22 tests passed (3 new selection tests)",
+        "Built-CLI temp e2e: --client claude created only .claude/skills + .claude/agents beside core records (CLIENT-E2E-OK)"
+      ],
+      "dependsOn": [],
+      "createdAt": "2026-12-10T11:22:36.781Z",
+      "updatedAt": "2026-12-10T11:23:55.266Z",
+      "handoff": "Implementing selection in cli.ts/subagents.ts; skill names and layout unchanged."
     }
   ]
 }

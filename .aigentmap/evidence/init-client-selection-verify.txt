@@ -1,0 +1,21 @@
+init client selection verification — 2026-12-10 (develop branch)
+
+Behavior: init separates core (records, AGENTS block, hook, scripts — always
+written) from host adapters (skills, subagents, CLAUDE.md, snippets). Clients:
+claude, codex, opencode, antigravity. Codex/OpenCode/Antigravity share the
+.agents/skills copy; Claude uses .claude/skills. Skill names/layout unchanged.
+
+Verification:
+- npm run verify: typecheck + built + 22 tests passed (19 existing + 3 new:
+  parseClientSelection numbers/names/all/empty/invalid, claude-only init,
+  codex-only init)
+- Flag e2e in temp projects with the built CLI:
+  --client claude -> only .claude/skills + .claude/agents beside core
+  (.agents/.codex/.opencode absent); --client bogus -> error text, exit 2,
+  and no .aigentmap written (refusal happens before initProject runs)
+- Interactive e2e over a real PTY: prompt printed the numbered client list,
+  answering "2" (Codex) exited 0 and wrote only .agents/skills +
+  .codex/agents beside the core records (.claude absent)
+- Non-TTY runs never prompt: promptClients returns all clients when stdin or
+  stdout is not a TTY (initProject default-all is covered by the existing
+  init test expecting .agents + .claude skills)

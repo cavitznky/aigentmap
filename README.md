@@ -20,6 +20,8 @@ aigentmap init        # CLI
 aigentmap-mcp         # MCP server (stdio)
 ```
 
+In a terminal, `aigentmap init` asks which clients (Claude Code, Codex, OpenCode, Antigravity) to set up — Enter selects all. Non-interactively: `aigentmap init --client claude,codex`.
+
 ## Quickstart
 
 1. Add the MCP server to your CLI (once per machine):

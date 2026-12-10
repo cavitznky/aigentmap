@@ -8,6 +8,7 @@
 import { execFileSync } from 'node:child_process';
 import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, basename } from 'node:path';
+import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { listFeatures, parseFrontmatter, parseWalks } from './feature.js';
 import { regenerateHandoff } from './handoff.js';
@@ -38,22 +39,87 @@ Your three hats in this session:
 - Project manager: frame scope and criteria, track open and blocked work, report status. Ask the boss only for product-direction changes, irreversible or paid acts, secrets, or external access — with options and your recommendation.
 ${AGENTS_MARKER_END}`;
 
-const HOST_SNIPPETS = [
-  'Claude Code (.mcp.json):        { "mcpServers": { "aigentmap": { "command": "npx", "args": ["-y", "aigentmap-mcp"] } } }',
-  'Antigravity (mcp_config.json):  same JSON as above',
-  'Codex (~/.codex/config.toml):  [mcp_servers.aigentmap] command = "npx" args = ["-y", "aigentmap-mcp"]',
-  'OpenCode (opencode.json):       { "mcp": { "aigentmap": { "type": "local", "command": ["npx", "-y", "aigentmap-mcp"] } } }',
-].join('\n');
+export type ClientId = 'claude' | 'codex' | 'opencode' | 'antigravity';
+
+export const INIT_CLIENTS: readonly ClientId[] = ['claude', 'codex', 'opencode', 'antigravity'];
+
+const CLIENT_LABELS: Record<ClientId, string> = {
+  claude: 'Claude Code',
+  codex: 'Codex',
+  opencode: 'OpenCode',
+  antigravity: 'Antigravity',
+};
+
+const CLIENT_SNIPPETS: Record<ClientId, string> = {
+  claude: 'Claude Code (.mcp.json):        { "mcpServers": { "aigentmap": { "command": "npx", "args": ["-y", "aigentmap-mcp"] } } }',
+  antigravity: 'Antigravity (mcp_config.json):  { "mcpServers": { "aigentmap": { "command": "npx", "args": ["-y", "aigentmap-mcp"] } } }',
+  codex: 'Codex (~/.codex/config.toml):  [mcp_servers.aigentmap] command = "npx" args = ["-y", "aigentmap-mcp"]',
+  opencode: 'OpenCode (opencode.json):       { "mcp": { "aigentmap": { "type": "local", "command": ["npx", "-y", "aigentmap-mcp"] } } }',
+};
+
+function hostSnippets(clients: readonly ClientId[]): string {
+  return INIT_CLIENTS.filter((c) => clients.includes(c)).map((c) => CLIENT_SNIPPETS[c]).join('\n');
+}
+
+/**
+ * Parses a client selection: comma/space-separated names or 1-based numbers
+ * in INIT_CLIENTS order; empty input or "all" selects every client. Returns
+ * clients in canonical order without duplicates; throws on unknown tokens.
+ */
+export function parseClientSelection(input: string): ClientId[] {
+  const tokens = input.trim().toLowerCase().split(/[\s,]+/).filter((t) => t !== '');
+  if (tokens.length === 0 || tokens.includes('all')) return [...INIT_CLIENTS];
+  const picked = new Set<ClientId>();
+  for (const token of tokens) {
+    const byNumber = /^[1-4]$/.test(token) ? INIT_CLIENTS[Number(token) - 1] : undefined;
+    const byName = token === 'claude-code' ? 'claude' : (INIT_CLIENTS.find((c) => c === token));
+    const client = byNumber ?? byName;
+    if (client === undefined) {
+      throw new Error(`Unknown client "${token}". Valid: claude, codex, opencode, antigravity, all — or numbers 1-4.`);
+    }
+    picked.add(client);
+  }
+  return INIT_CLIENTS.filter((c) => picked.has(c));
+}
+
+/**
+ * Asks which clients to set up when init runs interactively in a terminal.
+ * Non-TTY runs (agents, CI, pipes) never prompt and default to all clients.
+ * Called before initProject writes anything, so Ctrl+C aborts cleanly.
+ */
+async function promptClients(): Promise<ClientId[]> {
+  if (!process.stdin.isTTY || !process.stdout.isTTY) return [...INIT_CLIENTS];
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    console.log('Which clients should aigentmap set up? (core records are always written)');
+    INIT_CLIENTS.forEach((client, i) => console.log(`  ${i + 1}) ${CLIENT_LABELS[client]}`));
+    for (;;) {
+      const answer = await rl.question('Enter numbers/names comma-separated, or Enter for all: ');
+      try {
+        return parseClientSelection(answer);
+      } catch (error) {
+        console.log(`  ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+  } finally {
+    rl.close();
+  }
+}
 
 function packageRoot(): string {
   // dist/cli.js -> package root is one level up; src/cli.ts (tests) the same.
   return join(dirname(fileURLToPath(import.meta.url)), '..');
 }
 
-function copySkills(root: string, actions: string[]): void {
+function copySkills(root: string, actions: string[], clients: readonly ClientId[]): void {
   const source = join(packageRoot(), 'templates', 'skills');
   if (!existsSync(source)) return;
-  for (const destBase of [join(root, '.agents', 'skills'), join(root, '.claude', 'skills')]) {
+  // Claude reads .claude/skills; Codex, OpenCode and Antigravity read the
+  // shared .agents/skills (written once when any of them is selected).
+  const destBases: string[] = [];
+  if (clients.some((c) => c === 'codex' || c === 'opencode' || c === 'antigravity')) destBases.push(join(root, '.agents', 'skills'));
+  if (clients.includes('claude')) destBases.push(join(root, '.claude', 'skills'));
+  for (const destBase of destBases) {
     for (const skill of readdirSync(source)) {
       const from = join(source, skill);
       const to = join(destBase, skill);
@@ -118,6 +184,8 @@ export interface InitOptions {
   writeOnDefault?: boolean;
   /** Additional workspace repositories (paths or git urls); written to .aigentmap/workspace.json. */
   addRepositories?: string[];
+  /** Host clients to write adapters for. Default: all clients. Core records and the AGENTS block are always written. */
+  clients?: readonly ClientId[];
 }
 
 export function detectStack(root: string): { label: string; verifySuggestion: string; prepareSuggestion?: string; composeService?: string } {
@@ -149,6 +217,9 @@ export interface InitResult {
 
 export function initProject(root: string, options: InitOptions = {}): InitResult {
   const actions: string[] = [];
+  const requested = options.clients ?? INIT_CLIENTS;
+  const clients = INIT_CLIENTS.filter((c) => requested.includes(c));
+  const selectedClients: readonly ClientId[] = clients.length > 0 ? clients : INIT_CLIENTS;
   const dir = recordsDir(root);
   for (const sub of ['features', 'evidence', 'scripts']) {
     mkdirSync(join(dir, sub), { recursive: true });
@@ -245,16 +316,18 @@ export function initProject(root: string, options: InitOptions = {}): InitResult
     }
   } catch { /* not a git repo yet */ }
   refreshBlock(join(root, 'AGENTS.md'), AGENTS_BLOCK, actions, 'AGENTS.md aigentmap block written');
-  const claudeMd = join(root, 'CLAUDE.md');
-  if (!existsSync(claudeMd)) {
-    atomicWrite(claudeMd, '@AGENTS.md\n');
-    actions.push('CLAUDE.md created (@AGENTS.md import)');
-  } else if (!(readText(claudeMd) ?? '').includes('@AGENTS.md')) {
-    atomicWrite(claudeMd, `${(readText(claudeMd) as string).replace(/\n*$/, '\n')}\n@AGENTS.md\n`);
-    actions.push('CLAUDE.md: @AGENTS.md import appended');
+  if (selectedClients.includes('claude')) {
+    const claudeMd = join(root, 'CLAUDE.md');
+    if (!existsSync(claudeMd)) {
+      atomicWrite(claudeMd, '@AGENTS.md\n');
+      actions.push('CLAUDE.md created (@AGENTS.md import)');
+    } else if (!(readText(claudeMd) ?? '').includes('@AGENTS.md')) {
+      atomicWrite(claudeMd, `${(readText(claudeMd) as string).replace(/\n*$/, '\n')}\n@AGENTS.md\n`);
+      actions.push('CLAUDE.md: @AGENTS.md import appended');
+    }
   }
-  copySkills(root, actions);
-  for (const w of writeSubagents(root, packageRoot())) {
+  copySkills(root, actions, selectedClients);
+  for (const w of writeSubagents(root, packageRoot(), selectedClients)) {
     actions.push(`${w.updated ? 'subagent updated' : 'subagent written'}: ${w.path}`);
   }
   appendOnce(join(root, '.gitignore'), '.aigentmap/HANDOFF.md', '.aigentmap/HANDOFF.md', actions, '.gitignore: HANDOFF.md ignored');
@@ -345,7 +418,7 @@ export function initProject(root: string, options: InitOptions = {}): InitResult
   regenerateHandoff(root, today());
   const afterBranch = gitOut(root, ['branch', '--show-current']);
   const finalWork = gitConfigValue(root, 'workBranch');
-  return { actions, snippets: HOST_SNIPPETS, defaultBranch, workBranch: finalWork !== '' ? finalWork : workBranch, onDefaultBranch: afterBranch === defaultBranch };
+  return { actions, snippets: hostSnippets(selectedClients), defaultBranch, workBranch: finalWork !== '' ? finalWork : workBranch, onDefaultBranch: afterBranch === defaultBranch };
 }
 
 export function statusProject(root: string): string {
@@ -520,6 +593,15 @@ function argValue(argv: string[], flag: string): string | undefined {
   return at >= 0 && at + 1 < argv.length ? argv[at + 1] : undefined;
 }
 
+function argValues(argv: string[], flag: string): string[] {
+  const values: string[] = [];
+  for (let i = 0; i < argv.length; i++) {
+    const next = argv[i + 1];
+    if (argv[i] === flag && next !== undefined) values.push(next);
+  }
+  return values;
+}
+
 async function runPromote(project: string | undefined, rest: string[]): Promise<number> {
   const root = project !== undefined ? resolve(project) : (findProjectRoot(process.cwd()) ?? resolve(process.cwd()));
   const dryRun = rest.includes('--dry-run');
@@ -569,7 +651,20 @@ export async function main(argv: string[]): Promise<number> {
   }
   if (command === 'init') {
     const root = resolve(project ?? process.cwd());
+    // Client selection happens before initProject writes anything: an
+    // explicit --client/--all wins, a TTY prompts, otherwise all clients.
+    let clients: ClientId[];
+    try {
+      const clientArgs = argValues(rest, '--client');
+      if (rest.includes('--all')) clients = [...INIT_CLIENTS];
+      else if (clientArgs.length > 0) clients = parseClientSelection(clientArgs.join(','));
+      else clients = await promptClients();
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error));
+      return 2;
+    }
     const result = initProject(root, {
+      clients,
       ...(argValue(rest, '--work-branch') !== undefined ? { workBranch: argValue(rest, '--work-branch') as string } : {}),
       ...(rest.includes('--on-current-branch') ? { switchBranch: false } : {}),
       ...(argValue(rest, '--add-repository') !== undefined
@@ -604,7 +699,7 @@ export async function main(argv: string[]): Promise<number> {
     console.log(result.problems.length === 0 ? 'check ok' : `check failed: ${result.problems.length} problem(s)`);
     return result.problems.length === 0 ? 0 : 1;
   }
-  console.error('Usage: aigentmap init|status|check|promote [--project <dir>] [--base <ref> for check] [--dry-run|--from <branch> for promote] [--add-repository <path> for init]');
+  console.error('Usage: aigentmap init|status|check|promote [--project <dir>] [--client <claude,codex,opencode,antigravity> for init] [--base <ref> for check] [--dry-run|--from <branch> for promote] [--add-repository <path> for init]');
   return 2;
 }
 

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { initProject, checkProject, statusProject, diffProblems, detectDefaultBranch } from '../src/cli.js';
+import { initProject, checkProject, statusProject, diffProblems, detectDefaultBranch, INIT_CLIENTS, parseClientSelection } from '../src/cli.js';
 import { resolveVerifyCommand } from '../src/verify.js';
 import { scopedTests } from '../src/scope.js';
 import { findWorkspacePrimary, loadWorkspace, repoDir } from '../src/workspace.js';
@@ -52,6 +52,44 @@ describe('init', () => {
     expect(agents).toContain('Working agreement');
     expect(agents).not.toContain('OLD WORDING');
     expect(readFileSync(join(root, '.agents', 'skills', 'feature', 'SKILL.md'), 'utf8')).toContain('name: feature');
+  });
+});
+
+describe('init client selection', () => {
+  it('parses numbers, names, all and empty; refuses unknown clients', () => {
+    expect(parseClientSelection('')).toEqual([...INIT_CLIENTS]);
+    expect(parseClientSelection('all')).toEqual([...INIT_CLIENTS]);
+    expect(parseClientSelection('1,codex')).toEqual(['claude', 'codex']);
+    expect(parseClientSelection('4')).toEqual(['antigravity']);
+    expect(parseClientSelection('opencode, claude')).toEqual(['claude', 'opencode']);
+    expect(() => parseClientSelection('bogus')).toThrow(/Unknown client/);
+  });
+
+  it('claude-only init writes only Claude host files beside the core records', () => {
+    const root = tmpProject();
+    const result = initProject(root, { clients: ['claude'] });
+    expect(existsSync(join(root, '.claude', 'skills', 'feature', 'SKILL.md'))).toBe(true);
+    expect(existsSync(join(root, '.claude', 'agents', 'reviewer.md'))).toBe(true);
+    expect(existsSync(join(root, '.aigentmap', 'plan.json'))).toBe(true);
+    expect(existsSync(join(root, 'AGENTS.md'))).toBe(true);
+    expect(existsSync(join(root, '.agents'))).toBe(false);
+    expect(existsSync(join(root, '.codex'))).toBe(false);
+    expect(existsSync(join(root, '.opencode'))).toBe(false);
+    expect(readFileSync(join(root, 'CLAUDE.md'), 'utf8')).toContain('@AGENTS.md');
+    expect(result.snippets).toContain('Claude Code');
+    expect(result.snippets).not.toContain('Codex (~');
+    expect(result.snippets).not.toContain('OpenCode (');
+  });
+
+  it('codex-only init writes shared .agents skills and Codex agents, no Claude files', () => {
+    const root = tmpProject();
+    const result = initProject(root, { clients: ['codex'] });
+    expect(existsSync(join(root, '.agents', 'skills', 'feature', 'SKILL.md'))).toBe(true);
+    expect(existsSync(join(root, '.codex', 'agents', 'reviewer.toml'))).toBe(true);
+    expect(existsSync(join(root, '.claude'))).toBe(false);
+    expect(existsSync(join(root, 'CLAUDE.md'))).toBe(false);
+    expect(result.snippets).toContain('Codex (~');
+    expect(result.snippets).not.toContain('Claude Code');
   });
 });
 
