@@ -24,9 +24,9 @@ export const AGENTS_MARKER_END = '<!-- aigentmap:end -->';
 
 export const AGENTS_BLOCK = `${AGENTS_MARKER_START}
 ## Working agreement (aigentmap)
-- Before exploring code or changing anything, load the aigentmap tools and read the matching file under \`.aigentmap/features/\` (\`feature_list\` → \`feature_show\`); if none exists, \`feature_open\` one with a single-line \`why\`. Before designing, \`recall\` the decisions and directives touching the area. Never invent evidence.
+- Before exploring code or changing anything, load the aigentmap tools — your first calls are the tool load and \`feature_list\`; do not grep or read code before \`feature_list\` returns. Then read the matching file under \`.aigentmap/features/\` (\`feature_show\`); if none exists, \`feature_open\` one with a single-line \`why\`. Before designing, \`recall\` the decisions and directives touching the area. Never invent evidence.
 - Frame the work with \`plan_add\`: scope, touchpoints, acceptance criteria. An item with criteria is not done without evidence.
-- Run \`verify\` (fix the verify.mjs stub first if it is still a placeholder; prefer the tool over shelling the test command yourself). When done, walk the feature end to end (browser for UI, real calls for APIs), save the proof under \`.aigentmap/evidence/\`, record it with \`feature_walk\`, run \`aigentmap check\`, and commit code and records together (the commit message names the feature key).
+- Run \`verify\` scoped to the changed paths for small changes (the full suite is promote's job; fix the verify.mjs stub first if it is still a placeholder, and prefer the tool over shelling the test command yourself). When done, walk the feature end to end (browser for UI, real calls for APIs), save the proof under \`.aigentmap/evidence/\`, and record it with \`feature_walk\` — a code-side walk (saved verify output) counts for \`feature_walk\` and the commit; only a browser/live walk additionally waits for the boss's explicit request and never blocks the commit. Run \`aigentmap check\` and commit code and records together (the commit message names the feature key).
 - Work on the work branch (\`develop\`), never on the default branch. The default branch moves only through promote/merge when the boss asks; never push it directly.
 - Record decisions with \`remember\`. At session end call \`handoff_set\`; the next session starts by reading HANDOFF.md.
 - If the requested behaviour already exists in code but has no feature record, document it yourself (feature_open + plan + walk + handoff) without asking. Ask only when the request is ambiguous between different behaviours — never for permission to record.
@@ -356,7 +356,11 @@ export function initProject(root: string, options: InitOptions = {}): InitResult
       try {
         const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { scripts?: Record<string, string> };
         if (typeof pkg.scripts?.['verify'] === 'string') {
-          base = "['run', 'verify']";
+          // Scoped runs (paths forwarded by the verify tool) go to the test
+          // script only; no paths means the project's full verify command.
+          base = typeof pkg.scripts['test'] === 'string'
+            ? "process.argv.length > 2 ? ['run', 'test', '--', ...process.argv.slice(2)] : ['run', 'verify']"
+            : "['run', 'verify']";
           label = 'npm run verify';
         }
       } catch { /* no Node manifest: keep the generic stub */ }

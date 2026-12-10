@@ -166,12 +166,21 @@ export async function runVerify(root: string, options: { paths?: string[]; full?
   let paths = options.paths;
   if (options.full !== true) {
     try {
-      const { execFileSync } = await import('node:child_process');
-      const changed = execFileSync('git', ['-C', root, 'diff', '--name-only', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
-        .split('\n').map((s) => s.trim()).filter(Boolean)
-        .filter((f) => SOURCE_EXTENSIONS_FOR_SCOPE.has(f.slice(f.lastIndexOf('.'))));
-      if (changed.length > 0 && paths === undefined) {
-        const scope = scopedTests(root, changed);
+      let candidates = paths;
+      if (candidates === undefined) {
+        const { execFileSync } = await import('node:child_process');
+        const diffOut = execFileSync('git', ['-C', root, 'diff', '--name-only', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+        const untrackedOut = execFileSync('git', ['-C', root, 'ls-files', '--others', '--exclude-standard'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+        const changed = [...new Set([...diffOut.split('\n'), ...untrackedOut.split('\n')])]
+          .map((s) => s.trim()).filter(Boolean)
+          .filter((f) => SOURCE_EXTENSIONS_FOR_SCOPE.has(f.slice(f.lastIndexOf('.'))));
+        if (changed.length > 0) candidates = changed;
+      }
+      // Provided or changed source paths become the related test files via
+      // the import graph; that is what makes a scoped run actually scoped.
+      // Incomplete scope keeps the caller's paths (or falls back to full).
+      if (candidates !== undefined && candidates.length > 0) {
+        const scope = scopedTests(root, candidates);
         if (scope.complete && scope.tests.length > 0) paths = scope.tests;
       }
     } catch {

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { initProject, checkProject, statusProject, diffProblems, detectDefaultBranch, detectStack, INIT_CLIENTS, parseClientSelection } from '../src/cli.js';
-import { resolveVerifyCommand } from '../src/verify.js';
+import { resolveVerifyCommand, runVerify } from '../src/verify.js';
 import { scopedTests } from '../src/scope.js';
 import { findWorkspacePrimary, loadWorkspace, repoDir } from '../src/workspace.js';
 import { planPromote } from '../src/promote.js';
@@ -80,6 +80,8 @@ describe('init client selection', () => {
     expect(agentsBlock).toContain('recall');
     expect(agentsBlock).toContain('aigentmap check');
     expect(agentsBlock).toContain('commit code and records together');
+    expect(agentsBlock).toContain('do not grep or read code before');
+    expect(agentsBlock).toContain('scoped to the changed paths');
     expect(result.snippets).toContain('Claude Code');
     expect(result.snippets).not.toContain('Codex (~');
     expect(result.snippets).not.toContain('OpenCode (');
@@ -293,11 +295,41 @@ describe('verify command resolution', () => {
     expect(resolveVerifyCommand(mk).display).toBe('make test');
   });
 
+  it('generated Node verify stub forwards scoped paths to the test script', () => {
+    const root = tmpProject();
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ scripts: { verify: 'tsc && vitest', test: 'vitest run' } }));
+    initProject(root, { clients: ['claude'] });
+    const stub = readFileSync(join(root, '.aigentmap', 'scripts', 'verify.mjs'), 'utf8');
+    expect(stub).toContain("process.argv.length > 2");
+    expect(stub).toContain("['run', 'test', '--'");
+    expect(stub).toContain("['run', 'verify']");
+  });
+
   it('detectStack prefers a Node verify script over a decorative compose file', () => {
     const root = tmpProject();
     writeFileSync(join(root, 'docker-compose.yml'), 'services: {}\n');
     writeFileSync(join(root, 'package.json'), JSON.stringify({ scripts: { verify: 'tsc && vitest' } }));
     expect(detectStack(root).label).toBe('Node');
+  });
+
+  it('runVerify converts provided paths to related test files only', async () => {
+    const root = tmpProject();
+    mkdirSync(join(root, 'src', 'lib'), { recursive: true });
+    writeFileSync(join(root, 'src', 'lib', 'a.ts'), 'export const a = 1;\n');
+    writeFileSync(join(root, 'src', 'lib', 'a.test.ts'), "import { a } from './a';\nconsole.log(a);\n");
+    writeFileSync(join(root, 'src', 'lib', 'other.test.ts'), 'console.log(1);\n');
+    mkdirSync(join(root, '.aigentmap', 'scripts'), { recursive: true });
+    writeFileSync(join(root, '.aigentmap', 'scripts', 'verify.mjs'), "console.log(process.argv.slice(2).join(' '));\n");
+    git(root, 'init', '-q', '-b', 'main');
+    git(root, 'config', 'user.email', 't@t');
+    git(root, 'config', 'user.name', 't');
+    git(root, 'add', '-A');
+    git(root, 'commit', '-q', '-m', 'seed');
+
+    const result = await runVerify(root, { paths: ['src/lib/a.ts'] });
+    expect(result.exitCode).toBe(0);
+    expect(result.command).toContain('a.test.ts');
+    expect(result.command).not.toContain('other.test');
   });
 });
 

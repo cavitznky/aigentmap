@@ -112,6 +112,23 @@
       "createdAt": "2026-12-10T12:01:10.078Z",
       "updatedAt": "2026-12-10T12:05:29.824Z",
       "handoff": "Pomodoro rolled back to pre-trial base and re-initialized with published 0.3.3 (--client claude; correct npm verify stub; check ok). Awaiting fresh Claude session retest with the same one-line prompt; watch transcript and compare gaps."
+    },
+    {
+      "key": "scoped-verify-and-finish",
+      "title": "Scoped verify for small changes (full suite at promote); code-side walk completes the finish",
+      "status": "in-progress",
+      "feature": "scoped-verify-and-finish",
+      "criteria": [
+        "verify scopes small changes: changed/provided paths convert to related tests via the import graph, and the generated Node stub forwards paths to the test runner; full suite reserved for promote",
+        "Guidance makes the first calls load-tools + feature_list before code exploration, and states a code-side walk (saved verify output) completes feature_walk and commit while browser walks wait for the boss",
+        "Full verify green incl. new tests (stub forwarding, scope conversion, guidance strings)",
+        "Pomodoro rolled back and re-initialized from the local build with a local-scope MCP registration; same one-line prompt retested in a fresh Claude session (result reported)"
+      ],
+      "evidence": [],
+      "dependsOn": [],
+      "createdAt": "2026-12-10T12:10:48.564Z",
+      "updatedAt": "2026-12-10T12:10:48.565Z",
+      "handoff": "Fixing verify scoping + finish guidance in aigentmap (local MCP for trial, no npm publish this round); then rollback Pomodoro and retest."
     }
   ]
 }
