@@ -145,8 +145,8 @@
       "evidence": [],
       "dependsOn": [],
       "createdAt": "2026-12-10T12:30:28.935Z",
-      "updatedAt": "2026-12-10T12:30:28.937Z",
-      "handoff": "Applying trial-3 follow-up guidance fixes; bump, push git, stage npm for boss approval. Pomodoro retest after approval."
+      "updatedAt": "2026-12-10T12:32:06.892Z",
+      "handoff": "Guidance fixes applied and verified (26 tests); 0.3.4 stage contained a failing guidance assertion and must be rejected by boss. 0.3.5 staged next; Pomodoro retest after approval."
     }
   ]
 }
