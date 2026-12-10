@@ -1,0 +1,26 @@
+legacy removal verification — 2026-12-10 (develop branch)
+
+Scope removed: old-name records-directory detection/fallback, old git-config
+key fallback and copy step, the migrate command and devlead conversion code,
+the README upgrading section, legacy tests, and the old rename records.
+Records now resolve only to .aigentmap/; git config reads only aigentmap.*.
+
+Checks on the cleaned tree:
+- grep for the old product name across the working tree (excluding .git
+  history, node_modules, dist): zero matches
+- grep for migrate / devlead records dir in src, tests, templates, README,
+  package.json: zero matches
+- npm run verify: typecheck + build + 19 tests passed
+- Built CLI status runs against .aigentmap records
+
+Release:
+- Version 0.2.0 (breaking: migrate command removed), commit a1b1822 on develop
+- npm stage publish: stage id 74671b4e-eab9-4f58-86f9-1ee24e68d917,
+  shasum 89eb7c2da83747dca0f6cea6dd02ba51ad90437b
+- Automated review completed (status validating -> staged); boss approved
+  with 2FA on 2026-12-10
+- Registry e2e after approval: latest = 0.2.0; temp-dir
+  `npx -y -p aigentmap-mcp aigentmap init` created .aigentmap/plan.json;
+  usage output lists init|status|check|promote (no migrate)
+- Boss unpublished 0.1.0, 0.1.1 and 0.0.0-stage; registry now shows
+  versions = [0.2.0] only, dist-tags.latest = 0.2.0

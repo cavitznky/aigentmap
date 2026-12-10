@@ -1,0 +1,51 @@
+{
+  "format": 2,
+  "items": [
+    {
+      "key": "fix-bin-entry-detection",
+      "title": "Fix CLI bin entry detection through npm symlinks; bump to 0.1.1 and stage for approval",
+      "status": "done",
+      "feature": "npm-bin-entry",
+      "criteria": [
+        "CLI bin works through a symlink named aigentmap: status/init produce output, no silent exit 0",
+        "Regression test covers entry-name detection through a symlink",
+        "Full verify green (typecheck + build + suite)",
+        "Version 0.1.1 staged to npm with npm stage publish for boss 2FA approval",
+        "After approval, registry e2e on 0.1.1 passes: npx -p aigentmap-mcp aigentmap init creates records in a temp dir"
+      ],
+      "evidence": [
+        "Symlink e2e on built dist: status printed project info and init in a temp dir created .aigentmap/plan.json (INIT-OK via symlink); pre-fix symlink exited 0 with no output",
+        "Regression test: entryBasename resolves a bin symlink named aigentmap to cli.js; included in the 24-test suite",
+        "npm run verify green: typecheck + build + 24 tests passed",
+        "npm stage publish for 0.1.1: stage id 87a46f31-62c3-41c3-92ea-d1823306b8ef, shasum aab277df…; staged tarball downloaded and listed (41 files) before approval",
+        "Boss approved with 2FA (2026-12-10); registry shows latest=0.1.1 and temp-dir npx init passes (INIT-OK via npx on 0.1.1)"
+      ],
+      "dependsOn": [],
+      "createdAt": "2026-12-10T10:47:23.323Z",
+      "updatedAt": "2026-12-10T10:52:41.785Z",
+      "handoff": "Bug reproduced via symlink (exit 0, no output). Fixing entry guard with realpath, then bump + stage publish; boss approval (2FA) gates the final e2e."
+    },
+    {
+      "key": "remove-legacy-support",
+      "title": "Remove legacy-name fallbacks and migration support; ship clean aigentmap",
+      "status": "done",
+      "feature": "remove-legacy-support",
+      "criteria": [
+        "grep finds zero old-name references in the working tree (src, templates, tests, README, records; excluding .git history)",
+        "No legacy fallback remains: records resolve only to .aigentmap, git config reads only aigentmap.* keys, no migrate command or devlead conversion code",
+        "Full verify green (typecheck + build + test suite)",
+        "Clean release staged to npm as a new version for boss 2FA approval; after approval registry e2e passes and old npm versions are unpublished"
+      ],
+      "evidence": [
+        "grep over the working tree (excluding .git history): zero old-name matches; migrate/devlead-dir grep in src/tests/templates/README/package.json also zero",
+        "records resolve only to .aigentmap; git config reads only aigentmap.* keys; migrate command and devlead conversion code deleted (cli usage lists init|status|check|promote)",
+        "npm run verify green: typecheck + build + 19 tests passed",
+        "0.2.0 staged (id 74671b4e-eab9-4f58-86f9-1ee24e68d917), boss approved after automated review; registry e2e npx init passes on 0.2.0 and old versions 0.1.0/0.1.1/0.0.0-stage unpublished — only 0.2.0 remains"
+      ],
+      "dependsOn": [],
+      "createdAt": "2026-12-10T10:56:12.738Z",
+      "updatedAt": "2026-12-10T11:02:56.953Z",
+      "handoff": "Removing legacy support from the aigentmap repo, then staging a clean npm release for boss approval."
+    }
+  ]
+}

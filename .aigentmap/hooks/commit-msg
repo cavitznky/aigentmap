@@ -1,0 +1,32 @@
+#!/bin/sh
+# aigentmap commit gate: source changes travel with their records, and the
+# default branch only moves through an explicit promote (tag or merge).
+# Mirrors aigentmap check --base (src/cli.ts diffProblems).
+msg_file="$1"
+branch=$(git symbolic-ref --short HEAD 2>/dev/null || echo detached)
+msg=$(cat "$msg_file" 2>/dev/null)
+defbranch=$(git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's#.*/##' || echo "")
+[ -z "$defbranch" ] && defbranch=$(git config aigentmap.defaultBranch 2>/dev/null || echo "")
+if [ -n "$defbranch" ] && [ "$branch" = "$defbranch" ]; then
+  case "$msg" in
+    *aigentmap:promote*) ;;
+    *) echo "aigentmap: on default branch '$branch'. Work on a work branch; move this branch only via promote (commit tagged aigentmap:promote by the boss) or a merge of a work branch." >&2; exit 1 ;;
+  esac
+fi
+files=$(git diff --cached --name-only)
+src=$(printf '%s
+' "$files" | grep -E '\.(ts|tsx|js|jsx|mjs|cjs|py|rb|go|php|rs|java|cs)$' || true)
+[ -z "$src" ] && exit 0
+printf '%s
+' "$files" | grep -E '^.aigentmap/(plan.json|memory.json|features/|evidence/)' >/dev/null && exit 0
+case "$msg" in *aigentmap:skip*) exit 0 ;; esac
+if [ -d .aigentmap/features ]; then
+  for f in .aigentmap/features/*.md; do
+    [ -e "$f" ] || continue
+    key=$(basename "$f" .md)
+    case "$msg" in *"$key"*) exit 0 ;; esac
+  done
+fi
+echo "aigentmap: source files changed without a .aigentmap/ record update." >&2
+echo "Update the records in this commit, name a feature key in the message, or add aigentmap:skip to the message." >&2
+exit 1

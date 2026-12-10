@@ -1,0 +1,4 @@
+node_modules/
+dist/
+.aigentmap/HANDOFF.md
+.DS_Store

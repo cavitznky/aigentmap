@@ -1,0 +1,131 @@
+{
+  "format": 2,
+  "entries": [
+    {
+      "key": "guarantee-layers",
+      "text": "Session hooks are not wired per host; guarantee comes from tool refusals plus the commit-msg hook and CI check --base, which every CLI shares through git.",
+      "kind": "decision",
+      "at": "2026-12-10T00:00:40.696Z"
+    },
+    {
+      "key": "browser-walk-on-request-only",
+      "text": "Browser/live walks run only on the boss's explicit request in the conversation, never proposed or started unprompted; the boss batches walks after several changes. Code-side proof (verify output saved under evidence) stays autonomous.",
+      "kind": "decision",
+      "at": "2026-12-10T00:17:41.039Z"
+    },
+    {
+      "key": "work-branch-protection",
+      "text": "Agents work on develop (configurable work branch); init switches there. The commit-msg hook refuses commits on the default branch without a aigentmap:promote tag, and refuses source commits without a .aigentmap record update. The hook is installed in .git/hooks (branch-independent) and mirrored under .aigentmap/hooks; only plan.json/memory.json/features/evidence count as records (HANDOFF and the hook itself do not).",
+      "kind": "decision",
+      "at": "2026-12-10T00:31:57.625Z"
+    },
+    {
+      "key": "promote-gate",
+      "text": "aigentmap promote (CLI, not MCP): --dry-run reports range, verify resolution and check state without touching anything. Real run: check must be green, then the full verify runs in a detached temp worktree (prepared by .aigentmap/scripts/prepare.mjs when present), and only a green run fast-forwards the work branch onto the default branch. Red verify or diverged branches refuse and move nothing. Nothing is pushed. Verify resolution: .aigentmap/scripts/verify.mjs first, then package.json scripts, composer scripts (Sail when vendored), Makefile/just targets, go test, cargo test, pytest; nothing found is a refusal, never a guess.",
+      "kind": "decision",
+      "at": "2026-12-10T00:55:52.505Z"
+    },
+    {
+      "key": "subagent-profiles",
+      "text": "Reviewer and researcher are native subagents per host; aigentmap only ships profiles. init writes each profile in four formats (.claude/agents .md, .opencode/agents .md, .codex/agents .toml, .agents/agents .md) from one body per role; only frontmatter differs between hosts. No engine adapter, no worker server, no guard.",
+      "kind": "decision",
+      "at": "2026-12-10T00:58:51.008Z"
+    },
+    {
+      "key": "walk-evidence-gate",
+      "text": "CI check enforces walk evidence: a done feature (frontmatter status done, or any linked plan item done) must carry at least one parsed walk line under ## Walks, and every walk evidence path must exist on disk. Active features without walks warn instead of failing. parseWalks lives in feature.ts so the rule and the writer share one format.",
+      "kind": "decision",
+      "at": "2026-12-10T01:03:28.977Z"
+    },
+    {
+      "key": "verify-scoping",
+      "text": "verify scopes by reverse import graph: changed files (git diff HEAD) expand to transitive importers; only relative specifiers (.ts/.tsx/.js/.jsx/.mjs/.cjs, index resolution) are followed. If any changed file is outside the graph or no test is reachable, the scope is incomplete and the full command runs. full:true bypasses scoping. Python/Go/Rust graphs are a later phase; their commands do not accept the scoped paths and fall back through the same completeness rule.",
+      "kind": "decision",
+      "at": "2026-12-10T01:04:37.007Z"
+    },
+    {
+      "key": "legacy-migration",
+      "text": "aigentmap migrate converts devlead v1 .aigent/ to .aigentmap/: plan criteria objects become text lines (evidence preserved separately), memory entries keep text-or-summary, feature JSON becomes Markdown (purpose->why, rules/decisions/walks/notes sections, entryPoints/parts as migrated code places), charter becomes an AGENTS.md block, environment recipe becomes verify/prepare script stubs. Legacy tree is left untouched; migration refuses when .aigentmap/plan.json already holds records. Run aigentmap init afterwards for skills/hooks/subagents.",
+      "kind": "decision",
+      "at": "2026-12-10T01:05:32.181Z"
+    },
+    {
+      "key": "legacy-migration-fix",
+      "text": "Migration field shapes (devlead v1): feature entryPoints/parts/shownIn are {file,symbols} objects, not path strings; walks are scenario definitions (key/title/steps/expect[]) not proof lines, so they migrate under a scenario note, not as walk records; environment verify is {run, scoped:{run}} argv arrays and steps are {id,description,run} — the full run wins over scoped. Fix verified on a live 204-item / 330-memory / 39-feature project: counts equal, criteria and 507 evidence lines preserved, verify stub reads npm run verify, charter Users heading in English.",
+      "kind": "decision",
+      "at": "2026-12-10T01:13:09.700Z"
+    },
+    {
+      "key": "charter-marker-separation",
+      "text": "Migrated charter block uses its own markers (aigentmap-charter:start/end); init refreshes only its Working agreement block (aigentmap:start/end). Sharing one marker pair let init overwrite the entire charter on a live project — found by inspecting the real migration output. Verified: both blocks coexist after migrate + init on a 204-item project.",
+      "kind": "decision",
+      "at": "2026-12-10T01:20:58.975Z"
+    },
+    {
+      "key": "workbranch-config",
+      "text": "init records aigentmap.workBranch (the branch it switched to or was given) alongside aigentmap.defaultBranch, so promote reads the right source branch instead of assuming develop.",
+      "kind": "decision",
+      "at": "2026-12-10T01:40:49.617Z"
+    },
+    {
+      "key": "workspace-model",
+      "text": "Multi-repo workspace: primary repo holds .aigentmap/ (plan/memory/features/workspace.json); members are listed with paths relative to the primary parent. A session inside a member resolves to the primary (sibling scan), so tools see one record set. Plan items carry an optional repository name; promote plans and verifies each repo independently (worktree per repo, stack verify resolution per repo) and merges only when every repo is green; a repo with zero commits ahead is skipped, not failed. init --add-repository <path> writes workspace.json from existing sibling repos (name from dir, remote from git config).",
+      "kind": "decision",
+      "at": "2026-12-10T01:51:59.568Z"
+    },
+    {
+      "key": "branch-handling",
+      "text": "init branch rules: on the default branch, create/switch to the work branch (develop unless --work-branch). On any other branch, stay there and record that branch as aigentmap.workBranch (work happens here). --work-branch <name> switches explicitly. Switch failures (dirty tree) are reported with the exact command, never forced.",
+      "kind": "decision",
+      "at": "2026-12-10T01:56:02.429Z"
+    },
+    {
+      "key": "legacy-handoff-shape",
+      "text": "devlead plan handoff may be an object {text, at} (not a string) and waitsOn may be {kind, what}; migration reads both. Found on the second live project (FeedKit, 154 items); claude-aigent only had string/null shapes so the bug stayed hidden there. Converted handoff text lands in the item handoff line; waitsOn kind+what joins it.",
+      "kind": "decision",
+      "at": "2026-12-10T01:59:50.574Z"
+    },
+    {
+      "key": "why-fallback-and-warning-grouping",
+      "text": "Migration why fallback: empty-string purpose must fall through to summary (?? only skips null/undefined). Check warnings for active features without walks are grouped into one line naming the count and keys, so a migrated project with 17 unwalked features does not flood the output.",
+      "kind": "decision",
+      "at": "2026-12-10T02:03:08.326Z"
+    },
+    {
+      "key": "cli-workspace-resolution",
+      "text": "The CLI resolves a workspace member to its primary the same way the MCP server does: --project pointing at a member without .aigentmap/ falls back to findWorkspacePrimary. Verified on a live two-repo project: status from the member shows the primary plan (154 items), memory (29) and features (17).",
+      "kind": "decision",
+      "at": "2026-12-10T02:05:29.715Z"
+    },
+    {
+      "key": "github-private-repo",
+      "text": "GitHub repo opened private (boss, 2026-12-10): github.com/cavitznky/aigentmap (git@github.com:cavitznky/aigentmap.git). License is MIT (package.json and LICENSE). Repo stays private for now; going public and npm publication come later.",
+      "kind": "decision",
+      "at": "2026-12-10T10:34:30.956Z"
+    },
+    {
+      "key": "npm-bin-entry-bug",
+      "text": "aigentmap-mcp 0.1.0 CLI bin no-ops silently when run via the npm .bin symlink (npx): the cli.js entry guard checks argv[1] suffix, which is the shim name (aigentmap), not cli.js. The MCP server bin has no entry guard and works. Fix: resolve entryBasename via realpathSync in store.ts; ship as 0.1.1. Found by the post-approval registry e2e (temp-dir npx init), 2026-12-10.",
+      "kind": "decision",
+      "at": "2026-12-10T10:47:23.325Z"
+    },
+    {
+      "key": "npm-publish-0.1.1",
+      "text": "aigentmap-mcp@0.1.1 is live on npm (dist-tag latest; boss approved the staged package with 2FA on 2026-12-10) and the GitHub repo cavitznky/aigentmap is public. 0.1.1 fixes the 0.1.0 CLI bin symlink no-op (entryBasename via realpathSync). Registry e2e verified: npx -y -p aigentmap-mcp aigentmap init works in a clean temp dir. Install forms: MCP npx -y aigentmap-mcp; CLI npx -y -p aigentmap-mcp aigentmap init.",
+      "kind": "decision",
+      "at": "2026-12-10T10:52:41.785Z"
+    },
+    {
+      "key": "post-rename-cleanup",
+      "text": "Post-rename cleanup (2026-12-10): removed the stale .githooks/commit-msg copy (pre-rename hook; the live hook is .git/hooks plus the mirrored records hook) and synced older memory entries to the aigentmap name. Intentional old-name strings remain only where they are the subject: legacy-transition code paths, the rename feature/evidence records, the README upgrading section, and git history.",
+      "kind": "decision",
+      "at": "2026-12-10T10:53:47.067Z"
+    },
+    {
+      "key": "clean-0.2.0-release",
+      "text": "aigentmap-mcp@0.2.0 is the only published npm version (boss approved the staged release and unpublished 0.1.0/0.1.1/0.0.0-stage on 2026-12-10; latest = 0.2.0). Legacy-name fallbacks and the migrate command were removed; records resolve only to .aigentmap and git config reads only aigentmap.* keys. Registry e2e verified: temp-dir npx -y -p aigentmap-mcp aigentmap init creates records on 0.2.0.",
+      "kind": "decision",
+      "at": "2026-12-10T11:02:56.954Z"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+npm bin entry fix verification — 2026-12-10 (develop branch)
+
+Bug (0.1.0, reproduced): invoking the installed CLI through an npm .bin-style
+symlink named `aigentmap` exited 0 with zero output. The entry guard compared
+process.argv[1] path suffix (/cli.js), but argv[1] is the shim path
+(.../.bin/aigentmap), so main() never ran. MCP server bin unaffected (no guard).
+
+Fix: entryBasename() in src/store.ts resolves the entry path with
+realpathSync before taking the basename; src/cli.ts guard compares the
+resolved name to cli.js/cli.ts. Regression test added (symlink named
+aigentmap -> dist/cli.js resolves to cli.js).
+
+Local verification:
+- npm run verify: typecheck + build + 24 tests passed (was 23; +1 entry test)
+- Symlink e2e against the built dist: `aigentmap status` printed project info;
+  `aigentmap init` in a temp dir created .aigentmap/plan.json (INIT-OK via symlink)
+
+Publish:
+- Version bumped to 0.1.1 (fix commit 25cdef6 on develop, pushed)
+- npm stage publish: stage id 87a46f31-62c3-41c3-92ea-d1823306b8ef,
+  shasum aab277df3641051c5594e8bd89a9a11bb7641925
+- Staged tarball downloaded and inspected before approval: 41 files
+  (LICENSE, README.md, package.json, dist/*.js + maps, templates/skills + subagents).
+  The public page files (README 190B, package.json 145B) were the 0.0.0-stage
+  placeholder, not the staged tarball.
+- Boss approved the staged package with 2FA (confirmed in session, 2026-12-10).
+
+Registry e2e after approval:
+- npm view: versions [0.0.0-stage, 0.1.0, 0.1.1], dist-tags.latest = 0.1.1,
+  no staged versions pending
+- Temp-dir e2e: npx -y -p aigentmap-mcp aigentmap init --project . printed
+  ".aigentmap/plan.json created" and the records exist (INIT-OK via npx on 0.1.1)

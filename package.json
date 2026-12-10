@@ -1,0 +1,36 @@
+{
+  "name": "aigentmap-mcp",
+  "version": "0.2.0",
+  "description": "MCP server keeping a coding session's plan, decisions and feature records in the repo: features have a birth note and walk evidence, plans carry criteria, and a CI check enforces what the session only suggests.",
+  "author": "Cavit Uzunkaya",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "aigentmap-mcp": "dist/mcp-main.js",
+    "aigentmap": "dist/cli.js"
+  },
+  "files": [
+    "dist/",
+    "templates/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "verify": "npm run typecheck && npm run build && vitest run"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.9",
+    "typescript": "^5.7.0",
+    "vitest": "~4.1.12"
+  }
+}
