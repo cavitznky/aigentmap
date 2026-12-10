@@ -6,6 +6,20 @@ An MCP server that gives a coding session a durable memory inside the repo: a pl
 
 A coding session is stateless across compactions. Without records it re-explores the code every time, loses *why* decisions were made, and declares work done when tests pass — even if the feature was never actually used. aigentmap keeps those three things in git-tracked files the session reads and writes through 13 small MCP tools, with bounded answers so the records never flood the context.
 
+## Install
+
+No global install needed — `npx` downloads and runs the published package on demand:
+
+```bash
+# Set up a project (creates .aigentmap/, AGENTS.md block, skills, hooks):
+npx -y -p aigentmap-mcp aigentmap init
+
+# Or install globally:
+npm install -g aigentmap-mcp
+aigentmap init        # CLI
+aigentmap-mcp         # MCP server (stdio)
+```
+
 ## Quickstart
 
 1. Add the MCP server to your CLI (once per machine):

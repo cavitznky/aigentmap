@@ -126,6 +126,12 @@
       "text": "aigentmap-mcp@0.2.0 is the only published npm version (boss approved the staged release and unpublished 0.1.0/0.1.1/0.0.0-stage on 2026-12-10; latest = 0.2.0). Legacy-name fallbacks and the migrate command were removed; records resolve only to .aigentmap and git config reads only aigentmap.* keys. Registry e2e verified: temp-dir npx -y -p aigentmap-mcp aigentmap init creates records on 0.2.0.",
       "kind": "decision",
       "at": "2026-12-10T11:02:56.954Z"
+    },
+    {
+      "key": "readme-install-section",
+      "text": "README gained an explicit Install section (2026-12-10): the no-install npx forms (project init via npx -p aigentmap-mcp, MCP server via npx -y aigentmap-mcp) plus the optional global npm install -g form with the aigentmap/aigentmap-mcp binaries.",
+      "kind": "decision",
+      "at": "2026-12-10T11:08:19.124Z"
     }
   ]
 }
