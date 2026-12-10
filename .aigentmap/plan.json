@@ -129,6 +129,24 @@
       "createdAt": "2026-12-10T12:10:48.564Z",
       "updatedAt": "2026-12-10T12:10:48.565Z",
       "handoff": "Fixing verify scoping + finish guidance in aigentmap (local MCP for trial, no npm publish this round); then rollback Pomodoro and retest."
+    },
+    {
+      "key": "trial3-followups-verify-check",
+      "title": "Forbid shelling the test runner (verify auto-scopes), full npx check form, init files in the commit",
+      "status": "in-progress",
+      "feature": "field-trial-followups",
+      "criteria": [
+        "Guidance everywhere (AGENTS block, MCP instructions, feature/plan skills, verify tool description): run tests only through verify, omit paths to auto-scope from git changes, never shell the test runner; full suite belongs to promote",
+        "check is given in its full npx -p form wherever guidance mentions it, so it runs when the CLI is not installed globally",
+        "Finish guidance requires init-generated files (.gitignore, AGENTS.md, host dirs, MCP configs) in the same commit as code and records",
+        "Full verify green incl. updated guidance-string tests",
+        "Git main updated and a new npm version staged for boss approval; Pomodoro retest after approval (result reported next round)"
+      ],
+      "evidence": [],
+      "dependsOn": [],
+      "createdAt": "2026-12-10T12:30:28.935Z",
+      "updatedAt": "2026-12-10T12:30:28.937Z",
+      "handoff": "Applying trial-3 follow-up guidance fixes; bump, push git, stage npm for boss approval. Pomodoro retest after approval."
     }
   ]
 }

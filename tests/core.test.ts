@@ -81,7 +81,9 @@ describe('init client selection', () => {
     expect(agentsBlock).toContain('aigentmap check');
     expect(agentsBlock).toContain('commit code and records together');
     expect(agentsBlock).toContain('do not grep or read code before');
-    expect(agentsBlock).toContain('scoped to the changed paths');
+    expect(agentsBlock).toContain('never shell the test runner yourself');
+    expect(agentsBlock).toContain('npx -y -p aigentmap-mcp aigentmap check');
+    expect(agentsBlock).toContain('init-generated files');
     expect(result.snippets).toContain('Claude Code');
     expect(result.snippets).not.toContain('Codex (~');
     expect(result.snippets).not.toContain('OpenCode (');

@@ -247,7 +247,7 @@ export function buildTools(): ToolDefinition[] {
     ),
     define(
       'verify',
-      'Run the project test command (scoped by paths when given). Answers with the verdict and failing names only.',
+      'Run the project test command scoped to changed/provided paths; omit paths to auto-scope from git changes, full:true runs everything (promote). Prefer this over shelling the test runner. Answers with the verdict and failing names only.',
       z.strictObject({
         paths: z.array(z.string().min(1).max(300)).max(20).optional(),
         full: z.boolean().optional(),

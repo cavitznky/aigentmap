@@ -1,6 +1,6 @@
 {
   "name": "aigentmap-mcp",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "MCP server keeping a coding session's plan, decisions and feature records in the repo: features have a birth note and walk evidence, plans carry criteria, and a CI check enforces what the session only suggests.",
   "author": "Cavit Uzunkaya",
   "license": "MIT",
